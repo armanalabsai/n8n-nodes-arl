@@ -1,0 +1,19 @@
+name: Scan
+
+# Runs n8n's own community-package scanner against the version published on npm, the same check
+# the n8n Creator Portal runs before a human review. Started by hand.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      - run: npx --yes @n8n/scan-community-package@beta n8n-nodes-arl

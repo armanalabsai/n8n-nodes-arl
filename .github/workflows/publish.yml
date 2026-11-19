@@ -1,0 +1,36 @@
+name: Publish
+
+# Builds the node and publishes it to npm as `n8n-nodes-arl` with a provenance statement, which
+# n8n requires to verify a community node. Started by hand only (Actions tab, "Run workflow").
+# It uses npm Trusted Publishing, so no npm token is stored: the npm package must list this
+# workflow as a trusted publisher (armanalabsai/n8n-nodes-arl, publish.yml, environment npm).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Publish with provenance
+        run: |
+          npm install -g npm@11
+          npm publish --provenance --access public
