@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, it } from "node:test";
+import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
 import { keccak256, stringToHex } from "viem";
 
-import { ArlWalletApi } from "../credentials/ArlWalletApi.credentials.ts";
 import {
   ArlJobError,
   ESCROWS,
@@ -16,7 +16,42 @@ import {
   parseJobId,
   toBytes32,
 } from "../lib/jobs.ts";
-import { Arl } from "../nodes/Arl/Arl.node.ts";
+
+// The node and the credential are loaded from the build (`npm test` builds first): n8n loads
+// them the same way, as CommonJS with n8n-workflow provided at run time.
+interface Option {
+  name: string;
+  value: string;
+  action?: string;
+  description?: string;
+}
+interface Property {
+  name: string;
+  default?: unknown;
+  options?: Option[];
+  typeOptions?: { password?: boolean };
+  displayOptions?: { show?: Record<string, string[]> };
+}
+const built = createRequire(import.meta.url);
+const { Arl } = built("../dist/nodes/Arl/Arl.node.js") as {
+  Arl: new () => {
+    description: {
+      icon: unknown;
+      inputs: string[];
+      credentials: unknown;
+      properties: Property[];
+    };
+  };
+};
+const { ArlWalletApi } = built(
+  "../dist/credentials/ArlWalletApi.credentials.js",
+) as {
+  ArlWalletApi: new () => {
+    name: string;
+    test?: unknown;
+    properties: Property[];
+  };
+};
 
 describe("inputs", () => {
   it("hashes text and keeps a 32-byte hash", () => {
@@ -29,13 +64,15 @@ describe("inputs", () => {
   it("reads amounts in token units", () => {
     assert.equal(parseAmount("10", 18), 10n * 10n ** 18n);
     assert.equal(parseAmount("2.5", 6), 2_500_000n);
-    for (const bad of ["0", "-1", "1e3", "abc", ""]) assert.throws(() => parseAmount(bad, 18));
+    for (const bad of ["0", "-1", "1e3", "abc", ""])
+      assert.throws(() => parseAmount(bad, 18));
   });
 
   it("reads job ids", () => {
     assert.equal(parseJobId("7"), 7n);
     assert.equal(parseJobId(12), 12n);
-    for (const bad of ["0", "-3", "1.5", "x", ""]) assert.throws(() => parseJobId(bad));
+    for (const bad of ["0", "-3", "1.5", "x", ""])
+      assert.throws(() => parseJobId(bad));
   });
 
   it("checks addresses", () => {
@@ -74,7 +111,10 @@ describe("open task", () => {
   it("refuses bad input before sending anything", async () => {
     for (const [bad, why] of [
       [{ task: "{not json" }, /not valid JSON/],
-      [{ task: JSON.stringify({ ...task, payment: { token: "DAI" } }) }, /ARL" or "USDC/],
+      [
+        { task: JSON.stringify({ ...task, payment: { token: "DAI" } }) },
+        /ARL" or "USDC/,
+      ],
       [{ taskUri: "http://example.com/task.json" }, /https/],
       [{ committee: "0x1234" }, /committee member 1/],
       [{ provider: "nobody" }, /the provider/],
@@ -90,37 +130,72 @@ describe("open task", () => {
 
 describe("node description", () => {
   const node = new Arl();
-  const ops = node.description.properties.find((p) => p.name === "operation")?.options ?? [];
+  const ops = node.description.properties
+    .filter((p) => p.name === "operation")
+    .flatMap((p) => p.options ?? []);
   const values = new Set(ops.map((o) => o.value));
 
   it("offers the job lifecycle", () => {
     assert.deepEqual(
       [...values],
       [
-        "create",
-        "openTask",
-        "setBudget",
-        "fund",
-        "submit",
-        "complete",
-        "reject",
         "claimRefund",
+        "complete",
+        "create",
+        "fund",
         "get",
+        "reject",
+        "setBudget",
+        "submit",
+        "openTask",
       ],
     );
     for (const o of ops) assert.ok(o.action && o.description, o.value);
   });
 
+  it("groups operations by resource, as n8n asks of a node with more than five", () => {
+    const resource = node.description.properties.find(
+      (p) => p.name === "resource",
+    );
+    assert.deepEqual(
+      resource?.options?.map((o) => o.value),
+      ["job", "task"],
+    );
+    for (const p of node.description.properties.filter(
+      (x) => x.name === "operation",
+    )) {
+      const names = (p.options ?? []).map((o) => o.name);
+      assert.deepEqual(
+        names,
+        [...names].sort(),
+        "operations are listed alphabetically",
+      );
+      assert.equal(p.displayOptions?.show?.resource?.length, 1);
+    }
+    assert.deepEqual(node.description.inputs, ["main"]);
+    assert.deepEqual(node.description.icon, {
+      light: "file:arl.svg",
+      dark: "file:arl.dark.svg",
+    });
+  });
+
   it("shows every field only for operations that exist", () => {
     for (const p of node.description.properties) {
-      for (const op of p.displayOptions?.show.operation ?? []) assert.ok(values.has(op), op);
+      for (const op of p.displayOptions?.show?.operation ?? [])
+        assert.ok(values.has(op), op);
     }
   });
 
   it("uses the wallet credential, which hides the key", () => {
-    assert.deepEqual(node.description.credentials, [{ name: "arlWalletApi", required: true }]);
+    assert.deepEqual(node.description.credentials, [
+      { name: "arlWalletApi", required: true },
+    ]);
     const cred = new ArlWalletApi();
     assert.equal(cred.name, "arlWalletApi");
+    assert.ok(
+      cred.test,
+      "the credential can be tested against its RPC endpoint",
+    );
     const key = cred.properties.find((p) => p.name === "privateKey");
     assert.equal(key?.typeOptions?.password, true);
     assert.equal(
@@ -131,7 +206,10 @@ describe("node description", () => {
 
   it("ships a valid hire-an-agent example workflow with placeholder credentials", () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const raw = readFileSync(join(here, "../examples/hire-an-agent.json"), "utf8");
+    const raw = readFileSync(
+      join(here, "../examples/hire-an-agent.json"),
+      "utf8",
+    );
     const wf = JSON.parse(raw) as {
       name: string;
       nodes: {
@@ -144,8 +222,17 @@ describe("node description", () => {
     };
     const arlNodes = wf.nodes.filter((n) => n.type === "n8n-nodes-arl.arl");
     assert.ok(arlNodes.length >= 6);
-    const seenOps = new Set(arlNodes.map((n) => String(n.parameters.operation)));
-    for (const op of ["create", "setBudget", "fund", "submit", "complete", "reject"]) {
+    const seenOps = new Set(
+      arlNodes.map((n) => String(n.parameters.operation)),
+    );
+    for (const op of [
+      "create",
+      "setBudget",
+      "fund",
+      "submit",
+      "complete",
+      "reject",
+    ]) {
       assert.ok(seenOps.has(op), op);
       assert.ok(values.has(op), op);
     }

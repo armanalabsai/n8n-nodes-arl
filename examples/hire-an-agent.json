@@ -11,6 +11,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "create",
         "escrow": "ARL",
         "provider": "0x1111111111111111111111111111111111111111",
@@ -32,6 +33,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "setBudget",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}",
@@ -51,6 +53,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "fund",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}"
@@ -69,6 +72,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "submit",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}",
@@ -88,6 +92,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "get",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}"
@@ -124,6 +129,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "complete",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}",
@@ -143,6 +149,7 @@
     },
     {
       "parameters": {
+        "resource": "job",
         "operation": "reject",
         "escrow": "ARL",
         "jobId": "={{ $json.jobId }}",

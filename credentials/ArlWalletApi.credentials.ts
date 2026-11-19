@@ -1,13 +1,30 @@
 // The wallet the ARL node signs with: a private key kept in n8n's encrypted credential store and
 // a Base Mainnet RPC endpoint. Use a dedicated wallet that holds only what the workflow needs.
 
-import type { ICredentialType, INodeProperties } from "../lib/n8n.ts";
+import type {
+  ICredentialTestRequest,
+  ICredentialType,
+  INodeProperties,
+} from "n8n-workflow";
 
 export class ArlWalletApi implements ICredentialType {
   name = "arlWalletApi";
   displayName = "ARL Wallet API";
-  documentationUrl = "https://github.com/armanalabsai/arlcoin.io/tree/main/packages/n8n-nodes-arl";
-  icon = "file:arl.svg";
+  documentationUrl = "https://github.com/armanalabsai/n8n-nodes-arl#readme";
+  icon = {
+    light: "file:../nodes/Arl/arl.svg",
+    dark: "file:../nodes/Arl/arl.dark.svg",
+  } as const;
+  /** Asks the RPC endpoint for its chain id: checks the endpoint, never the key. */
+  test: ICredentialTestRequest = {
+    request: {
+      baseURL: "={{$credentials.rpcUrl}}",
+      url: "",
+      method: "POST",
+      body: { jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] },
+      json: true,
+    },
+  };
   properties: INodeProperties[] = [
     {
       displayName: "Private Key",

@@ -23,3 +23,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The checks n8n runs before verifying a community node (source and built package).
+      - run: npm run lint:scan

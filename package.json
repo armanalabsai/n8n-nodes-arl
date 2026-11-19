@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-arl",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "n8n node for ARL Protocol: escrowed AI and agent jobs on Base Mainnet, paid in ARL or USDC (ERC-8183)",
   "keywords": [
     "n8n-community-node-package",
@@ -12,7 +12,10 @@
   ],
   "license": "MIT",
   "homepage": "https://arlcoin.io",
-  "author": "Alazdg <team@arlcoin.io>",
+  "author": {
+    "name": "Alazdg",
+    "email": "team@arlcoin.io"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/armanalabsai/n8n-nodes-arl.git"
@@ -36,20 +39,21 @@
   "scripts": {
     "build": "node build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"test/**/*.test.ts\""
+    "test": "node build.mjs && node --test \"test/**/*.test.ts\"",
+    "lint:scan": "eslint --no-config-lookup -c eslint.scan.mjs --no-inline-config package.json \"nodes/**/*.ts\" \"credentials/**/*.ts\" && eslint --no-config-lookup -c eslint.scan.mjs --no-inline-config \"dist/**/*.js\""
   },
   "peerDependencies": {
     "n8n-workflow": "*"
   },
-  "peerDependenciesMeta": {
-    "n8n-workflow": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "esbuild": "0.25.11",
-    "typescript": "6.0.3",
+    "@n8n/eslint-plugin-community-nodes": "^0.41.0",
     "@types/node": "22.20.4",
+    "@typescript-eslint/parser": "^8.70.0",
+    "esbuild": "0.25.11",
+    "eslint": "^9.29.0",
+    "eslint-plugin-n8n-nodes-base": "^2.0.0",
+    "n8n-workflow": "^2.16.0",
+    "typescript": "6.0.3",
     "viem": "2.56.9"
   }
 }

@@ -8,7 +8,6 @@ import { privateKeyToAccount } from "viem/accounts";
 import { base } from "viem/chains";
 
 import {
-  ArlJobError,
   ESCROWS,
   createJob,
   fundJob,
@@ -20,12 +19,15 @@ import {
   submitWork,
   type Clients,
 } from "../../lib/jobs.ts";
-import type {
-  IExecuteFunctions,
-  INodeExecutionData,
-  INodeType,
-  INodeTypeDescription,
-} from "../../lib/n8n.ts";
+import {
+  NodeConnectionTypes,
+  NodeOperationError,
+  type IDataObject,
+  type IExecuteFunctions,
+  type INodeExecutionData,
+  type INodeType,
+  type INodeTypeDescription,
+} from "n8n-workflow";
 
 const withJobId = [
   "setBudget",
@@ -41,36 +43,79 @@ export class Arl implements INodeType {
   description: INodeTypeDescription = {
     displayName: "ARL",
     name: "arl",
-    icon: "file:arl.svg",
+    icon: { light: "file:arl.svg", dark: "file:arl.dark.svg" },
     group: ["transform"],
     version: 1,
-    subtitle: '={{$parameter["operation"]}}',
+    subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
     description: "Escrowed AI and agent jobs on Base, paid in ARL or USDC",
     defaults: { name: "ARL" },
-    inputs: ["main"],
-    outputs: ["main"],
+    inputs: [NodeConnectionTypes.Main],
+    outputs: [NodeConnectionTypes.Main],
     usableAsTool: true,
     credentials: [{ name: "arlWalletApi", required: true }],
     properties: [
+      {
+        displayName: "Resource",
+        name: "resource",
+        type: "options",
+        noDataExpression: true,
+        default: "job",
+        options: [
+          {
+            name: "Job",
+            value: "job",
+            description: "An escrowed job between two wallets",
+          },
+          {
+            name: "Task",
+            value: "task",
+            description: "An arl-task/1 task checked by a validator committee",
+          },
+        ],
+      },
       {
         displayName: "Operation",
         name: "operation",
         type: "options",
         noDataExpression: true,
         default: "create",
+        displayOptions: { show: { resource: ["job"] } },
         options: [
           {
-            name: "Create Job",
+            name: "Claim Refund",
+            value: "claimRefund",
+            action: "Claim the refund of an expired job",
+            description: "After the deadline, return the escrow to the client",
+          },
+          {
+            name: "Complete",
+            value: "complete",
+            action: "Complete a job",
+            description: "Evaluator accepts: the provider is paid",
+          },
+          {
+            name: "Create",
             value: "create",
             action: "Create a job",
             description: "Post a job for a provider",
           },
           {
-            name: "Open Task",
-            value: "openTask",
-            action: "Open a task as a verified job",
-            description:
-              "Validate an arl-task/1 task, then create, configure and fund it with a validator committee",
+            name: "Fund",
+            value: "fund",
+            action: "Fund a job",
+            description: "Client escrows the budget (approves automatically)",
+          },
+          {
+            name: "Get",
+            value: "get",
+            action: "Get a job",
+            description: "Read a job and its status",
+          },
+          {
+            name: "Reject",
+            value: "reject",
+            action: "Reject a job",
+            description: "Evaluator rejects: the client is refunded",
           },
           {
             name: "Set Budget",
@@ -79,40 +124,27 @@ export class Arl implements INodeType {
             description: "Client or provider proposes the price",
           },
           {
-            name: "Fund Job",
-            value: "fund",
-            action: "Fund a job",
-            description: "Client escrows the budget (approves automatically)",
-          },
-          {
             name: "Submit Work",
             value: "submit",
             action: "Submit work for a job",
             description: "Provider hands in the result",
           },
+        ],
+      },
+      {
+        displayName: "Operation",
+        name: "operation",
+        type: "options",
+        noDataExpression: true,
+        default: "openTask",
+        displayOptions: { show: { resource: ["task"] } },
+        options: [
           {
-            name: "Complete Job",
-            value: "complete",
-            action: "Complete a job",
-            description: "Evaluator accepts: the provider is paid",
-          },
-          {
-            name: "Reject Job",
-            value: "reject",
-            action: "Reject a job",
-            description: "Evaluator rejects: the client is refunded",
-          },
-          {
-            name: "Claim Refund",
-            value: "claimRefund",
-            action: "Claim the refund of an expired job",
-            description: "After the deadline, return the escrow to the client",
-          },
-          {
-            name: "Get Job",
-            value: "get",
-            action: "Get a job",
-            description: "Read a job and its status",
+            name: "Open",
+            value: "openTask",
+            action: "Open a task as a verified job",
+            description:
+              "Validate an arl-task/1 task, then create, configure and fund it with a validator committee",
           },
         ],
       },
@@ -164,7 +196,8 @@ export class Arl implements INodeType {
         default: "",
         required: true,
         placeholder: "https://example.com/task.json",
-        description: "Where anyone can fetch the same task document (https or ipfs)",
+        description:
+          "Where anyone can fetch the same task document (https or ipfs)",
         displayOptions: { show: { operation: ["openTask"] } },
       },
       {
@@ -174,7 +207,8 @@ export class Arl implements INodeType {
         default: "",
         required: true,
         placeholder: "0x…, 0x…, 0x…",
-        description: "Staked validator addresses, as many as the task's committee size",
+        description:
+          "Staked validator addresses, as many as the task's committee size",
         displayOptions: { show: { operation: ["openTask"] } },
       },
       {
@@ -183,7 +217,8 @@ export class Arl implements INodeType {
         type: "string",
         default: "",
         placeholder: "Leave empty to approve the work yourself",
-        description: "Who accepts or rejects the work. Empty means this wallet.",
+        description:
+          "Who accepts or rejects the work. Empty means this wallet.",
         displayOptions: { show: { operation: ["create"] } },
       },
       {
@@ -192,7 +227,8 @@ export class Arl implements INodeType {
         type: "number",
         default: 24,
         typeOptions: { minValue: 1 },
-        description: "After the deadline the escrow can only go back to the client",
+        description:
+          "After the deadline the escrow can only go back to the client",
         displayOptions: { show: { operation: ["create"] } },
       },
       {
@@ -200,7 +236,8 @@ export class Arl implements INodeType {
         name: "description",
         type: "string",
         default: "",
-        description: "What the job is (up to 1,024 bytes), or a link to a brief",
+        description:
+          "What the job is (up to 1,024 bytes), or a link to a brief",
         displayOptions: { show: { operation: ["create"] } },
       },
       {
@@ -236,8 +273,12 @@ export class Arl implements INodeType {
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
     const creds = await this.getCredentials("arlWalletApi");
-    const key = typeof creds.privateKey === "string" ? creds.privateKey.trim() : "";
-    const rpcUrl = typeof creds.rpcUrl === "string" && creds.rpcUrl ? creds.rpcUrl : undefined;
+    const key =
+      typeof creds.privateKey === "string" ? creds.privateKey.trim() : "";
+    const rpcUrl =
+      typeof creds.rpcUrl === "string" && creds.rpcUrl
+        ? creds.rpcUrl
+        : undefined;
     const account = privateKeyToAccount(key as Hex);
     const transport = http(rpcUrl ?? "https://mainnet.base.org");
     const clients = {
@@ -251,11 +292,20 @@ export class Arl implements INodeType {
       try {
         const operation = String(this.getNodeParameter("operation", i));
         const token =
-          operation === "openTask" ? "ARL" : String(this.getNodeParameter("escrow", i, "ARL"));
-        if (token !== "ARL" && token !== "USDC") throw new ArlJobError("unknown payment token");
+          operation === "openTask"
+            ? "ARL"
+            : String(this.getNodeParameter("escrow", i, "ARL"));
+        if (token !== "ARL" && token !== "USDC") {
+          throw new NodeOperationError(
+            this.getNode(),
+            "unknown payment token",
+            { itemIndex: i },
+          );
+        }
         const escrow = ESCROWS[token];
-        const param = (name: string) => String(this.getNodeParameter(name, i, ""));
-        let json: Record<string, unknown>;
+        const param = (name: string) =>
+          String(this.getNodeParameter(name, i, ""));
+        let json: IDataObject;
         if (operation === "openTask") {
           json = await openArlTask(clients, {
             task: this.getNodeParameter("task", i, "") as string | object,
@@ -274,25 +324,52 @@ export class Arl implements INodeType {
           const jobId = parseJobId(param("jobId"));
           if (operation === "setBudget")
             json = await setBudget(clients, escrow, jobId, param("amount"));
-          else if (operation === "fund") json = await fundJob(clients, escrow, jobId);
+          else if (operation === "fund")
+            json = await fundJob(clients, escrow, jobId);
           else if (operation === "submit")
-            json = await submitWork(clients, escrow, jobId, param("deliverable"));
+            json = await submitWork(
+              clients,
+              escrow,
+              jobId,
+              param("deliverable"),
+            );
           else if (
             operation === "complete" ||
             operation === "reject" ||
             operation === "claimRefund"
           )
-            json = await settleJob(clients, escrow, jobId, operation, param("reason"));
-          else if (operation === "get") json = { ...(await getJob(clients, escrow, jobId)) };
-          else throw new ArlJobError(`unknown operation ${operation}`);
+            json = await settleJob(
+              clients,
+              escrow,
+              jobId,
+              operation,
+              param("reason"),
+            );
+          else if (operation === "get")
+            json = { ...(await getJob(clients, escrow, jobId)) };
+          else {
+            throw new NodeOperationError(
+              this.getNode(),
+              `unknown operation ${operation}`,
+              {
+                itemIndex: i,
+              },
+            );
+          }
           if (operation !== "get") json = { jobId: jobId.toString(), ...json };
         }
         out.push({ json: { operation, ...json }, pairedItem: { item: i } });
       } catch (error) {
         const message =
-          error instanceof Error ? (error.message.split("\n")[0] ?? error.message) : String(error);
-        if (this.continueOnFail()) out.push({ json: { error: message }, pairedItem: { item: i } });
-        else throw new ArlJobError(message);
+          error instanceof Error
+            ? (error.message.split("\n")[0] ?? error.message)
+            : String(error);
+        if (this.continueOnFail())
+          out.push({ json: { error: message }, pairedItem: { item: i } });
+        else
+          throw new NodeOperationError(this.getNode(), message, {
+            itemIndex: i,
+          });
       }
     }
     return [out];

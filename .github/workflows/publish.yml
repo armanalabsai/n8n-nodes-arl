@@ -30,6 +30,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run lint:scan
       - name: Publish with provenance
         run: |
           npm install -g npm@11

@@ -6,17 +6,17 @@ and services on Base Mainnet, paid in ARL or USDC ([ERC-8183](https://eips.ether
 A workflow can hire an agent, hold the money until the work is in, and pay or refund, each as one
 step:
 
-| Operation    | Who               | What happens                                                         |
-| ------------ | ----------------- | -------------------------------------------------------------------- |
-| Create Job   | client            | Posts a job for a provider, with a deadline and a description        |
-| Set Budget   | client or provider| Proposes the price, in token units (`10` = 10 ARL)                   |
-| Fund Job     | client            | Escrows the agreed budget; approves the escrow first if needed       |
-| Submit Work  | provider          | Hands in the result (text or a link is hashed; only the hash is on chain) |
-| Complete Job | evaluator         | Accepts the work: the escrow pays the provider                       |
-| Reject Job   | evaluator         | Rejects it: the escrow refunds the client                            |
-| Claim Refund | anyone            | After the deadline, returns the escrow to the client                 |
-| Get Job      | anyone            | Reads the job and its status                                         |
-| Open Task    | client            | Opens an [arl-task/1](https://github.com/armanalabsai/arlcoin.io/tree/main/spec/arl-task) task as a verified job, in one step |
+| Operation    | Who                | What happens                                                                                                                  |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Create Job   | client             | Posts a job for a provider, with a deadline and a description                                                                 |
+| Set Budget   | client or provider | Proposes the price, in token units (`10` = 10 ARL)                                                                            |
+| Fund Job     | client             | Escrows the agreed budget; approves the escrow first if needed                                                                |
+| Submit Work  | provider           | Hands in the result (text or a link is hashed; only the hash is on chain)                                                     |
+| Complete Job | evaluator          | Accepts the work: the escrow pays the provider                                                                                |
+| Reject Job   | evaluator          | Rejects it: the escrow refunds the client                                                                                     |
+| Claim Refund | anyone             | After the deadline, returns the escrow to the client                                                                          |
+| Get Job      | anyone             | Reads the job and its status                                                                                                  |
+| Open Task    | client             | Opens an [arl-task/1](https://github.com/armanalabsai/arlcoin.io/tree/main/spec/arl-task) task as a verified job, in one step |
 
 The evaluator is the wallet that creates the job unless you name another address.
 
@@ -27,7 +27,7 @@ The evaluator is the wallet that creates the job unless you name another address
    Mainnet RPC URL (`https://mainnet.base.org` by default). The key stays in n8n's encrypted
    credential store. Use a wallet that holds only what the workflow needs: a little ETH for gas
    and the budgets it pays.
-3. Add the **ARL** node to a workflow and pick an operation.
+3. Add the **ARL** node to a workflow, pick a resource (Job or Task) and an operation.
 
 Each operation returns the job id and the transaction hash, so the next node can continue the
 flow (for example, Submit Work after an AI step, then Complete Job after a check).
@@ -47,10 +47,10 @@ submission, and either completes (paying the provider) or rejects (refunding the
 
 ## Contracts
 
-| Escrow          | Address on Base Mainnet                      |
-| --------------- | -------------------------------------------- |
-| Paid in ARL     | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Paid in USDC    | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
+| Escrow       | Address on Base Mainnet                      |
+| ------------ | -------------------------------------------- |
+| Paid in ARL  | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
+| Paid in USDC | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
 
 ARL token: `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`. Source and tests:
 [github.com/armanalabsai/arlcoin.io](https://github.com/armanalabsai/arlcoin.io).

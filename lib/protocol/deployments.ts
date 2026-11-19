@@ -19,18 +19,22 @@ export interface TaskDeployment {
 
 const ARBITER_SAFE: Address = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
 
+/** The ARL token and Circle's native USDC on Base Mainnet (public contract addresses). */
+const ARL_ADDRESS: Address = "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4";
+const USDC_ADDRESS: Address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
+
 /** Base Mainnet: escrows v2 (nonces 22 and 23) and evaluators v4 (nonces 29 and 30). */
 export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
-    token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
+    token: ARL_ADDRESS,
     jobs: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
     evaluator: "0x6648e141cb7473822ddBd8bC039b91e5af3259B4",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
-    token: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    token: USDC_ADDRESS,
     jobs: "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04",
     evaluator: "0x6bFfdEace7d0B2F7711f604F0A5D2545be2961AF",
     arbiter: ARBITER_SAFE,
@@ -38,6 +42,9 @@ export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
 };
 
 /** The deployment a task paid in `token` uses on `chainId`, or undefined (local chains). */
-export function taskDeployment(chainId: number, token: Token): TaskDeployment | undefined {
+export function taskDeployment(
+  chainId: number,
+  token: Token,
+): TaskDeployment | undefined {
   return chainId === 8453 ? BASE_MAINNET_TASK_DEPLOYMENTS[token] : undefined;
 }
