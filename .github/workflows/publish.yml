@@ -34,4 +34,4 @@ jobs:
       - name: Publish with provenance
         run: |
           npm install -g npm@11
-          npm publish --provenance --access public
+          npm stage publish . --provenance --access public
