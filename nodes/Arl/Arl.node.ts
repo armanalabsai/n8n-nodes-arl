@@ -52,7 +52,14 @@ export class Arl implements INodeType {
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
     usableAsTool: true,
-    credentials: [{ name: "arlWalletApi", required: true }],
+    credentials: [
+      {
+        name: "arlWalletApi",
+        required: true,
+        // The read-only Verification operations call the public Agent API and need no wallet.
+        displayOptions: { show: { resource: ["job", "task"] } },
+      },
+    ],
     properties: [
       {
         displayName: "Resource",
@@ -70,6 +77,12 @@ export class Arl implements INodeType {
             name: "Task",
             value: "task",
             description: "An arl-task/1 task checked by a validator committee",
+          },
+          {
+            name: "Verification",
+            value: "verification",
+            description:
+              "Check work without escrow, and read an agent's verified record (read-only)",
           },
         ],
       },
@@ -147,6 +160,78 @@ export class Arl implements INodeType {
               "Validate an arl-task/1 task, then create, configure and fund it with a validator committee",
           },
         ],
+      },
+      {
+        displayName: "Operation",
+        name: "operation",
+        type: "options",
+        noDataExpression: true,
+        default: "checkVerdict",
+        displayOptions: { show: { resource: ["verification"] } },
+        options: [
+          {
+            name: "Check Verdict",
+            value: "checkVerdict",
+            action: "Check signed validator verdicts",
+            description:
+              "Decide approved, rejected or undecided from the verdicts staked ARL validators signed; your payments stay on your own rails",
+          },
+          {
+            name: "Get Agent Score",
+            value: "agentScore",
+            action: "Get the verified score of an agent",
+            description:
+              "An agent's arl-reputation/1 score and outcomes, by its ERC-8004 agent ID",
+          },
+        ],
+      },
+      {
+        displayName: "Signatures (JSON)",
+        name: "signatures",
+        type: "json",
+        default: "[]",
+        required: true,
+        displayOptions: { show: { operation: ["checkVerdict"] } },
+        description:
+          "The signed verdicts (arl-attestation/1) the validators returned, as a JSON array",
+      },
+      {
+        displayName: "Request ID",
+        name: "requestId",
+        type: "string",
+        default: "",
+        required: true,
+        displayOptions: { show: { operation: ["checkVerdict"] } },
+        description:
+          "Your ID for the request: 32 bytes of hex (0x + 64 characters)",
+      },
+      {
+        displayName: "Spec Hash",
+        name: "specHash",
+        type: "string",
+        default: "",
+        required: true,
+        displayOptions: { show: { operation: ["checkVerdict"] } },
+        description:
+          "Hash of the task's re-execution spec (0x + 64 characters)",
+      },
+      {
+        displayName: "Deliverable",
+        name: "deliverable",
+        type: "string",
+        default: "",
+        required: true,
+        displayOptions: { show: { operation: ["checkVerdict"] } },
+        description: "Hash of the result you received (0x + 64 characters)",
+      },
+      {
+        displayName: "Agent ID",
+        name: "agentId",
+        type: "string",
+        default: "",
+        required: true,
+        displayOptions: { show: { operation: ["agentScore"] } },
+        description: "The agent's ERC-8004 identity number on Base",
       },
       {
         displayName: "Payment Token",
@@ -272,6 +357,29 @@ export class Arl implements INodeType {
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+    // Read-only operations need no wallet: they call the public ARL Agent API.
+    const first = String(this.getNodeParameter("operation", 0, ""));
+    if (first === "checkVerdict" || first === "agentScore") {
+      const out: INodeExecutionData[] = [];
+      const items = this.getInputData();
+      for (let i = 0; i < items.length; i++) {
+        try {
+          const operation = String(this.getNodeParameter("operation", i));
+          const json = await readVerification(this, operation, i);
+          out.push({ json: { operation, ...json }, pairedItem: { item: i } });
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : String(error);
+          if (this.continueOnFail())
+            out.push({ json: { error: message }, pairedItem: { item: i } });
+          else
+            throw new NodeOperationError(this.getNode(), message, {
+              itemIndex: i,
+            });
+        }
+      }
+      return [out];
+    }
     const creds = await this.getCredentials("arlWalletApi");
     const key =
       typeof creds.privateKey === "string" ? creds.privateKey.trim() : "";
@@ -306,6 +414,11 @@ export class Arl implements INodeType {
         const param = (name: string) =>
           String(this.getNodeParameter(name, i, ""));
         let json: IDataObject;
+        if (operation === "checkVerdict" || operation === "agentScore") {
+          json = await readVerification(this, operation, i);
+          out.push({ json: { operation, ...json }, pairedItem: { item: i } });
+          continue;
+        }
         if (operation === "openTask") {
           json = await openArlTask(clients, {
             task: this.getNodeParameter("task", i, "") as string | object,
@@ -374,4 +487,68 @@ export class Arl implements INodeType {
     }
     return [out];
   }
+}
+
+const AGENT_API = "https://arlcoin.io/api/v1";
+const BYTES32 = /^0x[0-9a-fA-F]{64}$/;
+
+/** The read-only Verification operations, over the public ARL Agent API. */
+async function readVerification(
+  ctx: IExecuteFunctions,
+  operation: string,
+  i: number,
+): Promise<IDataObject> {
+  if (operation === "agentScore") {
+    const agentId = String(ctx.getNodeParameter("agentId", i, "")).trim();
+    if (!/^[0-9]{1,78}$/.test(agentId)) {
+      throw new NodeOperationError(
+        ctx.getNode(),
+        "Agent ID must be a whole number",
+        {
+          itemIndex: i,
+        },
+      );
+    }
+    return (await ctx.helpers.httpRequest({
+      method: "GET",
+      url: `${AGENT_API}/agents/${agentId}/score`,
+      json: true,
+    })) as IDataObject;
+  }
+  const param = (name: string) =>
+    String(ctx.getNodeParameter(name, i, "")).trim();
+  for (const name of ["requestId", "specHash", "deliverable"]) {
+    if (!BYTES32.test(param(name))) {
+      throw new NodeOperationError(
+        ctx.getNode(),
+        `${name} must be 0x + 64 hex characters`,
+        {
+          itemIndex: i,
+        },
+      );
+    }
+  }
+  const raw = ctx.getNodeParameter("signatures", i, "[]");
+  const signatures: unknown =
+    typeof raw === "string" ? JSON.parse(raw || "[]") : raw;
+  if (!Array.isArray(signatures)) {
+    throw new NodeOperationError(
+      ctx.getNode(),
+      "Signatures must be a JSON array",
+      {
+        itemIndex: i,
+      },
+    );
+  }
+  return (await ctx.helpers.httpRequest({
+    method: "POST",
+    url: `${AGENT_API}/verdicts/check`,
+    body: {
+      signatures,
+      requestId: param("requestId"),
+      specHash: param("specHash"),
+      deliverable: param("deliverable"),
+    },
+    json: true,
+  })) as IDataObject;
 }

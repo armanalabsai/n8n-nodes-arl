@@ -23,8 +23,8 @@ import { openTask } from "./sdk/openTask.ts";
 
 /** The ARL escrows on Base Mainnet (contracts/deploy/base-mainnet-jobs.json). */
 export const ESCROWS = {
-  ARL: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
-  USDC: "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04",
+  ARL: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+  USDC: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
 } as const satisfies Record<string, Address>;
 
 export type Escrow = keyof typeof ESCROWS;

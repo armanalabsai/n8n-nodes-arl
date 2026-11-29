@@ -28,15 +28,15 @@ export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
     token: ARL_ADDRESS,
-    jobs: "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC",
-    evaluator: "0x0D160C869bd2a7AaEDd29e11fc60fdAEf21c3E28",
+    jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
+    evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
     token: USDC_ADDRESS,
-    jobs: "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04",
-    evaluator: "0x7A00D45598Da7C13feEA8962fc1110FC4Db4D850",
+    jobs: "0xcF00D2Df276D179234A75582eCaa9185342A61B8",
+    evaluator: "0x5341Eb853d864B4E9968C855CCcB778a7B1EB0B3",
     arbiter: ARBITER_SAFE,
   },
 };

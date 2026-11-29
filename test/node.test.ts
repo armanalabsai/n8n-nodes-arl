@@ -84,8 +84,8 @@ describe("inputs", () => {
   });
 
   it("points at the Base Mainnet escrows", () => {
-    assert.equal(ESCROWS.ARL, "0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC");
-    assert.equal(ESCROWS.USDC, "0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04");
+    assert.equal(ESCROWS.ARL, "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f");
+    assert.equal(ESCROWS.USDC, "0xcF00D2Df276D179234A75582eCaa9185342A61B8");
   });
 });
 
@@ -148,6 +148,8 @@ describe("node description", () => {
         "setBudget",
         "submit",
         "openTask",
+        "checkVerdict",
+        "agentScore",
       ],
     );
     for (const o of ops) assert.ok(o.action && o.description, o.value);
@@ -159,7 +161,7 @@ describe("node description", () => {
     );
     assert.deepEqual(
       resource?.options?.map((o) => o.value),
-      ["job", "task"],
+      ["job", "task", "verification"],
     );
     for (const p of node.description.properties.filter(
       (x) => x.name === "operation",
@@ -188,7 +190,11 @@ describe("node description", () => {
 
   it("uses the wallet credential, which hides the key", () => {
     assert.deepEqual(node.description.credentials, [
-      { name: "arlWalletApi", required: true },
+      {
+        name: "arlWalletApi",
+        required: true,
+        displayOptions: { show: { resource: ["job", "task"] } },
+      },
     ]);
     const cred = new ArlWalletApi();
     assert.equal(cred.name, "arlWalletApi");

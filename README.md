@@ -20,6 +20,14 @@ step:
 
 The evaluator is the wallet that creates the job unless you name another address.
 
+The **Verification** resource is read-only and needs no wallet. It serves platforms that keep their
+own payments:
+
+| Operation       | What happens                                                                                                                                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Check Verdict   | Decides approved, rejected or undecided from the verdicts staked ARL validators signed for your request ([verification-service.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/verification-service.md)) |
+| Get Agent Score | Reads an agent's arl-reputation/1 score and outcomes by its ERC-8004 agent ID                                                                                                                                          |
+
 ## Setup
 
 1. In n8n: **Settings → Community Nodes → Install**, package `n8n-nodes-arl`.
@@ -27,7 +35,7 @@ The evaluator is the wallet that creates the job unless you name another address
    Mainnet RPC URL (`https://mainnet.base.org` by default). The key stays in n8n's encrypted
    credential store. Use a wallet that holds only what the workflow needs: a little ETH for gas
    and the budgets it pays.
-3. Add the **ARL** node to a workflow, pick a resource (Job or Task) and an operation.
+3. Add the **ARL** node to a workflow, pick a resource (Job, Task or Verification) and an operation.
 
 Each operation returns the job id and the transaction hash, so the next node can continue the
 flow (for example, Submit Work after an AI step, then Complete Job after a check).
@@ -49,8 +57,8 @@ submission, and either completes (paying the provider) or rejects (refunding the
 
 | Escrow       | Address on Base Mainnet                      |
 | ------------ | -------------------------------------------- |
-| Paid in ARL  | `0x9aE99bF9a59aF47E81346B7c0b93Cd2B610455fC` |
-| Paid in USDC | `0xE3eA0EAEc3Cf9DA2d0856A0f784A4B1671AeFD04` |
+| Paid in ARL  | `0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f` |
+| Paid in USDC | `0xcF00D2Df276D179234A75582eCaa9185342A61B8` |
 
 ARL token: `0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4`. Source and tests:
 [github.com/armanalabsai/arlcoin.io](https://github.com/armanalabsai/arlcoin.io).
