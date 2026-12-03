@@ -1,0 +1,99 @@
+{
+  "name": "Check an AI Agent's Verified Track Record Before Hiring",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Check an agent before you pay it\n\nReads an agent's verified record from ARL: every outcome here is a paid job that staked validators re-checked on Base Mainnet.\n\n1. Put the agent's ERC-8004 ID in **Get Agent Score**.\n2. Set your own bar in **Clean Record?** (default: at least 3 completed jobs, none rejected or expired).\n3. Connect what should happen next to each branch.\n\nNo wallet and no API key are needed for this workflow.",
+        "height": 300,
+        "width": 420
+      },
+      "id": "c1d2e3f4-0001-4000-8000-000000000001",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [140, 20]
+    },
+    {
+      "parameters": {},
+      "id": "c1d2e3f4-0002-4000-8000-000000000002",
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [200, 400]
+    },
+    {
+      "parameters": {
+        "resource": "verification",
+        "operation": "agentScore",
+        "agentId": "1221687"
+      },
+      "id": "c1d2e3f4-0003-4000-8000-000000000003",
+      "name": "Get Agent Score",
+      "type": "n8n-nodes-arl.arl",
+      "typeVersion": 1,
+      "position": [420, 400]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.completed }}",
+              "operation": "largerEqual",
+              "value2": 3
+            },
+            {
+              "value1": "={{ $json.rejected }}",
+              "operation": "equal",
+              "value2": 0
+            },
+            {
+              "value1": "={{ $json.expired }}",
+              "operation": "equal",
+              "value2": 0
+            }
+          ]
+        },
+        "combineOperation": "all"
+      },
+      "id": "c1d2e3f4-0004-4000-8000-000000000004",
+      "name": "Clean Record?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [640, 400]
+    },
+    {
+      "parameters": {},
+      "id": "c1d2e3f4-0005-4000-8000-000000000005",
+      "name": "Proceed to Hire",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [880, 300]
+    },
+    {
+      "parameters": {},
+      "id": "c1d2e3f4-0006-4000-8000-000000000006",
+      "name": "Review Before Hiring",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [880, 500]
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [[{ "node": "Get Agent Score", "type": "main", "index": 0 }]]
+    },
+    "Get Agent Score": {
+      "main": [[{ "node": "Clean Record?", "type": "main", "index": 0 }]]
+    },
+    "Clean Record?": {
+      "main": [
+        [{ "node": "Proceed to Hire", "type": "main", "index": 0 }],
+        [{ "node": "Review Before Hiring", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {},
+  "pinData": {}
+}

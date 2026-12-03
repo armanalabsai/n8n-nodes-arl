@@ -247,4 +247,46 @@ describe("node description", () => {
       assert.ok(n.credentials?.arlWalletApi?.id.startsWith("REPLACE_WITH_"));
     }
   });
+
+  it("ships wallet-free verification examples that only use known operations", () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    for (const file of [
+      "check-agent-before-hiring.json",
+      "agent-watchlist.json",
+    ]) {
+      const wf = JSON.parse(
+        readFileSync(join(here, "../examples", file), "utf8"),
+      ) as {
+        nodes: {
+          name: string;
+          type: string;
+          typeVersion: number;
+          parameters: Record<string, unknown>;
+          credentials?: Record<string, unknown>;
+        }[];
+        connections: Record<string, { main: { node: string }[][] }>;
+      };
+      const names = new Set(wf.nodes.map((n) => n.name));
+      assert.equal(names.size, wf.nodes.length, file);
+      for (const [from, c] of Object.entries(wf.connections)) {
+        assert.ok(names.has(from), from);
+        for (const outputs of c.main)
+          for (const o of outputs) assert.ok(names.has(o.node), o.node);
+      }
+      const arlNodes = wf.nodes.filter((n) => n.type === "n8n-nodes-arl.arl");
+      assert.ok(arlNodes.length >= 1, file);
+      for (const n of arlNodes) {
+        assert.equal(n.typeVersion, 1);
+        assert.equal(n.parameters.resource, "verification");
+        assert.equal(n.parameters.operation, "agentScore");
+        assert.ok(values.has("agentScore"));
+        assert.ok(String(n.parameters.agentId).length > 0);
+        assert.equal(n.credentials, undefined, file);
+      }
+      assert.ok(
+        wf.nodes.some((n) => n.type === "n8n-nodes-base.manualTrigger"),
+        file,
+      );
+    }
+  });
 });

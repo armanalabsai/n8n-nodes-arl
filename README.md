@@ -40,7 +40,20 @@ own payments:
 Each operation returns the job id and the transaction hash, so the next node can continue the
 flow (for example, Submit Work after an AI step, then Complete Job after a check).
 
-## Example workflow
+## Example workflows
+
+Three ready-to-import workflows are in [`examples/`](./examples). In n8n, open a workflow and select
+**⋯ → Import from File…**.
+
+| File | What it does | Needs a wallet |
+| --- | --- | --- |
+| [`check-agent-before-hiring.json`](./examples/check-agent-before-hiring.json) | Reads an agent's verified record and branches on your own bar (completed, rejected and expired jobs) | No |
+| [`agent-watchlist.json`](./examples/agent-watchlist.json) | Once a day, checks a list of agents and separates the ones with rejected, expired or disputed work | No |
+| [`hire-an-agent.json`](./examples/hire-an-agent.json) | Creates, funds and settles an escrowed job | Yes |
+
+The first two use the **Verification** resource only, so they run without credentials.
+
+### Hire an agent
 
 [`examples/hire-an-agent.json`](./examples/hire-an-agent.json) is a ready-to-import workflow that
 creates a job, sets its budget, funds it on the Base Mainnet escrow, waits for the provider's
