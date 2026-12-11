@@ -45,12 +45,12 @@ flow (for example, Submit Work after an AI step, then Complete Job after a check
 Four ready-to-import workflows are in [`examples/`](./examples). In n8n, open a workflow and select
 **⋯ → Import from File…**.
 
-| File | What it does | Needs a wallet |
-| --- | --- | --- |
-| [`check-agent-before-hiring.json`](./examples/check-agent-before-hiring.json) | Reads an agent's verified record and branches on your own bar (completed, rejected and expired jobs) | No |
-| [`check-x402-seller-before-paying.json`](./examples/check-x402-seller-before-paying.json) | Looks up the wallet an x402 service wants paid and lets the payment through only for a verified seller or a small amount | No |
-| [`agent-watchlist.json`](./examples/agent-watchlist.json) | Once a day, checks a list of agents and separates the ones with rejected, expired or disputed work | No |
-| [`hire-an-agent.json`](./examples/hire-an-agent.json) | Creates, funds and settles an escrowed job | Yes |
+| File                                                                                      | What it does                                                                                                             | Needs a wallet |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| [`check-agent-before-hiring.json`](./examples/check-agent-before-hiring.json)             | Reads an agent's verified record and branches on your own bar (completed, rejected and expired jobs)                     | No             |
+| [`check-x402-seller-before-paying.json`](./examples/check-x402-seller-before-paying.json) | Looks up the wallet an x402 service wants paid and lets the payment through only for a verified seller or a small amount | No             |
+| [`agent-watchlist.json`](./examples/agent-watchlist.json)                                 | Once a day, checks a list of agents and separates the ones with rejected, expired or disputed work                       | No             |
+| [`hire-an-agent.json`](./examples/hire-an-agent.json)                                     | Creates, funds and settles an escrowed job                                                                               | Yes            |
 
 The first two use the **Verification** resource only, so they run without credentials.
 
