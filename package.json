@@ -1,14 +1,22 @@
 {
   "name": "n8n-nodes-arl",
-  "version": "0.3.0",
-  "description": "n8n node for ARL Protocol: escrowed AI and agent jobs on Base Mainnet, paid in ARL or USDC (ERC-8183)",
+  "version": "0.3.1",
+  "description": "Verify AI agent work before you pay: check signed validator verdicts, read an agent's verified score, and run escrowed jobs on Base (ARL or USDC)",
   "keywords": [
     "n8n-community-node-package",
     "arl",
     "base",
     "escrow",
     "erc-8183",
-    "ai-agents"
+    "ai-agents",
+    "verify",
+    "verification",
+    "ai-verification",
+    "proof",
+    "x402",
+    "agent-reputation",
+    "trust",
+    "erc-8004"
   ],
   "license": "MIT",
   "homepage": "https://arlcoin.io",
