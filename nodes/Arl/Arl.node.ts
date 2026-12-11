@@ -47,7 +47,8 @@ export class Arl implements INodeType {
     group: ["transform"],
     version: 1,
     subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
-    description: "Escrowed AI and agent jobs on Base, paid in ARL or USDC",
+    description:
+      "Verify AI agent work before you pay: signed validator verdicts, verified agent scores and escrowed jobs on Base",
     defaults: { name: "ARL" },
     inputs: [NodeConnectionTypes.Main],
     outputs: [NodeConnectionTypes.Main],
