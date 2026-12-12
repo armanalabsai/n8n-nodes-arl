@@ -3,20 +3,20 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Check an agent before you pay it\n\nReads an agent's verified record from ARL: every outcome here is a paid job that staked validators re-checked on Base Mainnet.\n\n1. Put the agent's ERC-8004 ID in **Get Agent Score**.\n2. Set your own bar in **Clean Record?** (default: at least 3 completed jobs, none rejected or expired).\n3. Connect what should happen next to each branch.\n\nNo wallet and no API key are needed for this workflow.",
-        "height": 300,
-        "width": 420
+        "content": "## Check an AI agent's record before you hire it\n\n### How it works\nThis workflow helps anyone who pays AI agents for work decide whether an agent has earned that trust. It reads the agent's verified record from ARL Protocol on Base Mainnet: how many paid jobs it completed after independent validators re-checked the result, and how many were rejected or expired. **Clean Record?** then compares those counts with your own bar and sends the agent down one of two branches: proceed to hire, or review by hand first. An agent with no history has zero completed jobs, so it goes to review.\n\n### Setup\n1. Install the verified community node **n8n-nodes-arl**: search for ARL in the nodes panel, or use Settings > Community nodes when self-hosting.\n2. Open **Get Agent Score** and replace the example with the agent's ERC-8004 ID.\n3. Run the workflow once and look at the output of **Get Agent Score**.\n4. Connect your next step to each branch, for example a payment on one and a Slack message on the other.\n\nNo wallet, credential or API key is needed: the workflow only reads public data.\n\n### Customization\nChange the numbers in **Clean Record?** to be stricter or looser, for example ten completed jobs. Replace the manual trigger with a webhook or a form to check agents as requests come in.",
+        "width": 520,
+        "height": 640
       },
       "id": "c1d2e3f4-0001-4000-8000-000000000001",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [140, 20]
+      "position": [-440, 140]
     },
     {
       "parameters": {},
       "id": "c1d2e3f4-0002-4000-8000-000000000002",
-      "name": "When clicking 'Execute workflow'",
+      "name": "Run the Check",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [200, 400]
@@ -77,19 +77,73 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [880, 500]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Read the verified record\nFetches the agent's job counts from ARL. Change the agent ID here.",
+        "width": 440,
+        "height": 340,
+        "color": 7
+      },
+      "id": "c1d2e3f4-0001-4000-8000-00000000aaaa",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [120, 240]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Apply your own bar\nAt least 3 completed jobs and none rejected or expired goes to the top branch. Everything else goes to review.",
+        "width": 500,
+        "height": 540,
+        "color": 7
+      },
+      "id": "c1d2e3f4-0001-4000-8000-00000000bbbb",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [580, 140]
     }
   ],
   "connections": {
-    "When clicking 'Execute workflow'": {
-      "main": [[{ "node": "Get Agent Score", "type": "main", "index": 0 }]]
-    },
     "Get Agent Score": {
-      "main": [[{ "node": "Clean Record?", "type": "main", "index": 0 }]]
+      "main": [
+        [
+          {
+            "node": "Clean Record?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     },
     "Clean Record?": {
       "main": [
-        [{ "node": "Proceed to Hire", "type": "main", "index": 0 }],
-        [{ "node": "Review Before Hiring", "type": "main", "index": 0 }]
+        [
+          {
+            "node": "Proceed to Hire",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Review Before Hiring",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the Check": {
+      "main": [
+        [
+          {
+            "node": "Get Agent Score",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     }
   },
