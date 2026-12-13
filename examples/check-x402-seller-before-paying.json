@@ -3,20 +3,20 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Check an x402 seller on ARL before your agent pays\n\nAn x402 service answers with a payment request naming the wallet it wants paid (`payTo`). This workflow looks that wallet up on ARL, where staked validators re-checked past work on Base, and only lets the payment through when the seller has a verified record, or the amount is small.\n\n1. Put the seller's `payTo` and the amount (USDC atomic units, 6 decimals) in **Payment Request**.\n2. Set your limit for unknown sellers in **Allowed?** (default 0.01 USDC).\n3. Connect your payment step to **Pay** and your alert to **Hold**.\n\nNo wallet, no API key and no ARL node credentials are needed.",
-        "height": 360,
-        "width": 440
+        "content": "## Check an x402 seller before your agent pays\n\n### How it works\nThis workflow helps anyone whose agent pays for x402 services decide whether a payment should go through. An x402 service answers an unpaid request with a payment request that names the wallet it wants paid (`payTo`) and the amount. The workflow looks that wallet up on ARL Protocol, where independent validators re-checked past work on Base Mainnet. **Allowed?** lets the payment through when the wallet belongs to an agent with a record on ARL, or when the amount is under your limit for unknown sellers. Everything else goes to **Hold**. The workflow only decides; it does not pay.\n\n### Setup\n1. Open **Payment Request** and set `payTo` to the seller's wallet and `amount` to the price in USDC atomic units (6 decimals, so 5000 is 0.005 USDC).\n2. Run the workflow once and look at the output of **Look Up Seller on ARL**.\n3. Connect your payment step to **Pay** and your alert to **Hold**.\n\nNo wallet, credential, API key or community node is needed: the lookup is a public HTTP request.\n\n### Customization\nChange the limit in **Allowed?** (default 10000, which is 0.01 USDC). Replace the manual trigger with a webhook so your agent can ask before each payment.",
+        "width": 540,
+        "height": 700
       },
       "id": "d1e2f3a4-0001-4000-8000-000000000001",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [100, 0]
+      "position": [-460, 160]
     },
     {
       "parameters": {},
       "id": "d1e2f3a4-0002-4000-8000-000000000002",
-      "name": "When clicking 'Execute workflow'",
+      "name": "Run the Check",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
       "position": [160, 420]
@@ -88,20 +88,35 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [1040, 520]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Read the payment request\nThe wallet the seller wants paid and the amount. Change both values here.",
+        "width": 440,
+        "height": 320,
+        "color": 7
+      },
+      "id": "2c0f5455-6d66-4974-8cfd-36ed567af077",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [120, 300]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Look up and decide\nFinds agents registered to that wallet on ARL. A known seller or a small amount goes to Pay, the rest to Hold.",
+        "width": 660,
+        "height": 480,
+        "color": 7
+      },
+      "id": "31d21eec-2787-41a3-ae22-9b5deefb31af",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [580, 220]
     }
   ],
   "connections": {
-    "When clicking 'Execute workflow'": {
-      "main": [
-        [
-          {
-            "node": "Payment Request",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
     "Payment Request": {
       "main": [
         [
@@ -136,6 +151,17 @@
         [
           {
             "node": "Hold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the Check": {
+      "main": [
+        [
+          {
+            "node": "Payment Request",
             "type": "main",
             "index": 0
           }

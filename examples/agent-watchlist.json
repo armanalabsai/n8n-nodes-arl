@@ -3,18 +3,15 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## Daily watchlist for the agents you work with\n\nOnce a day this reads the verified record of every agent in **Agents to Watch** from ARL and separates the ones with a rejected, expired or disputed job from the rest.\n\n1. List the ERC-8004 agent IDs in **Agents to Watch**.\n2. Connect your alert (email, Slack, a ticket) to **Flag for Review**.\n3. Use **Execute workflow** to try it once before you activate the schedule.\n\nNo wallet and no API key are needed for this workflow.",
-        "height": 300,
-        "width": 420
+        "content": "## Watch a list of AI agents for failed work\n\n### How it works\nThis workflow helps teams that rely on outside AI agents notice when one of them starts to fail. Once a day it reads the verified record of every agent on your list from ARL Protocol on Base Mainnet, where independent validators re-check paid jobs. **Any Failed Work?** sends an agent to **Flag for Review** when its record shows at least one rejected, expired or disputed job, and to **All Clear** otherwise. It reports the record as it stands today, so an agent stays flagged until you remove it from the list or change the rule.\n\n### Setup\n1. Install the verified community node **n8n-nodes-arl**: search for ARL in the nodes panel, or use Settings > Community nodes when self-hosting.\n2. Open **Agents to Watch** and list the ERC-8004 agent IDs you work with.\n3. Use **Run Once to Test** and check the output of **Get Agent Score**.\n4. Connect your alert (email, Slack, a ticket) to **Flag for Review**, then activate the workflow.\n\nNo wallet, credential or API key is needed: the workflow only reads public data.\n\n### Customization\nChange the hour in **Every Day at 9**. Add your own conditions in **Any Failed Work?**, for example a minimum number of completed jobs.",
+        "width": 540,
+        "height": 720
       },
       "id": "d1e2f3a4-0001-4000-8000-000000000001",
-      "name": "Sticky Note",
+      "name": "Overview",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [
-        140,
-        20
-      ]
+      "position": [-460, 140]
     },
     {
       "parameters": {
@@ -32,21 +29,15 @@
       "name": "Every Day at 9",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
-      "position": [
-        200,
-        400
-      ]
+      "position": [200, 400]
     },
     {
       "parameters": {},
       "id": "d1e2f3a4-0008-4000-8000-000000000008",
-      "name": "When clicking 'Execute workflow'",
+      "name": "Run Once to Test",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [
-        200,
-        580
-      ]
+      "position": [200, 580]
     },
     {
       "parameters": {
@@ -56,10 +47,7 @@
       "name": "Agents to Watch",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [
-        420,
-        400
-      ]
+      "position": [420, 400]
     },
     {
       "parameters": {
@@ -71,10 +59,7 @@
       "name": "Get Agent Score",
       "type": "n8n-nodes-arl.arl",
       "typeVersion": 1,
-      "position": [
-        640,
-        400
-      ]
+      "position": [640, 400]
     },
     {
       "parameters": {
@@ -103,10 +88,7 @@
       "name": "Any Failed Work?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 1,
-      "position": [
-        860,
-        400
-      ]
+      "position": [860, 400]
     },
     {
       "parameters": {},
@@ -114,10 +96,7 @@
       "name": "Flag for Review",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [
-        1100,
-        300
-      ]
+      "position": [1100, 300]
     },
     {
       "parameters": {},
@@ -125,25 +104,37 @@
       "name": "All Clear",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
-      "position": [
-        1100,
-        500
-      ]
+      "position": [1100, 500]
+    },
+    {
+      "parameters": {
+        "content": "## 1 · Choose the agents\nRuns every day at 9, or once by hand. Change the agent IDs here.",
+        "width": 440,
+        "height": 420,
+        "color": 7
+      },
+      "id": "fa631e92-5cad-4f4c-a1c6-2198fcbd908f",
+      "name": "Section 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [120, 300]
+    },
+    {
+      "parameters": {
+        "content": "## 2 · Read each record and sort\nReads every agent's job counts from ARL. Any rejected, expired or disputed job sends the agent to review.",
+        "width": 700,
+        "height": 480,
+        "color": 7
+      },
+      "id": "10ef48a6-9b85-4c63-92d0-9279c817d7a2",
+      "name": "Section 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [580, 200]
     }
   ],
   "connections": {
     "Every Day at 9": {
-      "main": [
-        [
-          {
-            "node": "Agents to Watch",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "When clicking 'Execute workflow'": {
       "main": [
         [
           {
@@ -188,6 +179,17 @@
         [
           {
             "node": "All Clear",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Once to Test": {
+      "main": [
+        [
+          {
+            "node": "Agents to Watch",
             "type": "main",
             "index": 0
           }
