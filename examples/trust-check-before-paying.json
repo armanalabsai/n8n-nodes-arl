@@ -1,0 +1,516 @@
+{
+  "name": "Pay x402 sellers and hire AI agents only after an ARL trust check",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Pay x402 sellers and hire AI agents only after an ARL trust check\n\nBefore your workflow pays an x402 API or hires an AI agent, this template checks both sides on **ARL Protocol** (verified work on Base) and decides: **approve**, **send to a person**, or **reject**, with the reasons written out.\n\n### How it works\n1. A payment request arrives on the webhook (or press *Test workflow* to use the sample).\n2. The request is validated: a wallet address, an amount, an optional ERC-8004 agent ID.\n3. The **ARL** node reads the agent's verified score: jobs completed, rejected, expired and disputed, re-run by staked validators.\n4. The seller's wallet is looked up in ARL's public agent registry.\n5. A rule step applies your limits from **Settings** and writes the decision and its reasons.\n6. Approved requests go on to your x402 client; reviews go to your Slack or Teams webhook; every request gets an audit record and a JSON answer.\n\n### Set up (5 minutes)\n- Install the verified community node **n8n-nodes-arl**. No API key or wallet is needed: reads are public.\n- Open **Settings** and set your limits and (optional) a Slack/Teams incoming-webhook URL.\n- Replace **Pay With Your x402 Client** with the node that actually pays (HTTP Request with your x402 client, Coinbase, etc.).\n- Activate the workflow and POST `{\"payTo\":\"0x...\",\"amount\":0.25,\"agentId\":\"1221687\",\"task\":\"summarise report\"}`.\n\n### Customise\nChange the thresholds, add more checks in **Decide**, or log the audit record to Google Sheets, Airtable or a database instead of the reply.\n",
+        "width": 620,
+        "height": 900
+      },
+      "id": "79371dd3-d4a5-4753-8649-709d58c01e55",
+      "name": "Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-1100, -240]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Take the request\nWebhook for live use, manual run with a sample for testing. **Settings** holds your limits. Invalid requests get a 400 with the reason.",
+        "width": 700,
+        "height": 420,
+        "color": 7
+      },
+      "id": "7d9ab072-3054-4ca3-aa05-917d633e8994",
+      "name": "Section Input",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [-440, 0]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Check on ARL\nAgent score from staked-validator verdicts, and the seller wallet in the public registry. Both reads are free and need no key.",
+        "width": 560,
+        "height": 420,
+        "color": 7
+      },
+      "id": "0e743042-a8a4-442b-90e2-70fca39abb8b",
+      "name": "Section Check",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [300, 0]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Decide, act, record\n**Decide** turns the facts into approve / review / reject with reasons. Only approved requests reach the payment step. Every request ends in an audit record and a JSON reply.",
+        "width": 1000,
+        "height": 660,
+        "color": 7
+      },
+      "id": "ad15d4ce-5cb4-476a-a53d-3250948b2811",
+      "name": "Section Decide",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [900, -120]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "arl-trust-check",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "e51fbb28-b097-4c7d-9057-dc9acb5b2d2e",
+      "name": "Payment Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [-400, 100],
+      "webhookId": "11abbdcf-03df-4cfa-8830-7267405bd4db"
+    },
+    {
+      "parameters": {},
+      "id": "f9f493c8-f230-4b2e-b7d4-a210b7c8fb0a",
+      "name": "Test Workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [-400, 280]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\"body\": {\"payTo\": \"0x0000000000000000000000000000000000000001\", \"amount\": 0.25, \"agentId\": \"1221687\", \"task\": \"Summarise the Q4 report\"}}",
+        "options": {}
+      },
+      "id": "24b394d2-6aa8-4fb4-afce-7ab85a423e9d",
+      "name": "Sample Request",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [-200, 280]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ JSON.stringify(Object.assign({\"minScoreBps\": 8000, \"minCompletedJobs\": 3, \"maxRejected\": 0, \"autoApproveLimitUsd\": 1, \"unknownSellerLimitUsd\": 0.05, \"reviewWebhookUrl\": \"\"}, { request: $json.body || {} })) }}",
+        "options": {}
+      },
+      "id": "25ef5226-336b-4bba-b3f8-456c5f21fef4",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [0, 180]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Read the request and say plainly what is wrong with it.\nconst s = $input.first().json;\nconst r = s.request || {};\nconst errors = [];\nconst payTo = String(r.payTo || '').trim();\nif (!/^0x[0-9a-fA-F]{40}$/.test(payTo)) errors.push('payTo must be a 0x wallet address (40 hex characters)');\nconst amount = Number(r.amount);\nif (!Number.isFinite(amount) || amount <= 0) errors.push('amount must be a positive number in USD');\nconst agentId = r.agentId === undefined || r.agentId === null ? '' : String(r.agentId).trim();\nif (agentId && !/^[0-9]{1,30}$/.test(agentId)) errors.push('agentId must be the ERC-8004 agent number');\nreturn [{ json: { ...s, payTo, amount, agentId, task: String(r.task || ''), valid: errors.length === 0, errors } }];\n"
+      },
+      "id": "d1ba23cc-f7c0-4b32-94bf-9054d403e34d",
+      "name": "Validate Request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [200, 180]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4ef99c8c-084e-4c70-af3a-363b8f5a4513",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1005f1f7-d961-45c6-bbb5-aaddacba1fa0",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [400, 180]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ decision: 'invalid', errors: $json.errors }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "id": "487466ce-0a09-4eb7-8359-750bbf190615",
+      "name": "Reply Invalid",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [620, 360]
+    },
+    {
+      "parameters": {
+        "resource": "verification",
+        "operation": "agentScore",
+        "agentId": "={{ $json.agentId || '0' }}"
+      },
+      "id": "8c890585-ba73-4196-866b-d68697fca3f7",
+      "name": "Get Agent Score",
+      "type": "n8n-nodes-arl.arl",
+      "typeVersion": 1,
+      "position": [620, 120],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://arlcoin.io/api/v1/agents/by-wallet/{{ $('Validate Request').item.json.payTo }}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "c2b16eb5-8f60-47af-ba40-eb78209dd8a8",
+      "name": "Look Up Seller Wallet",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [820, 120],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the ARL facts into one decision with its reasons.\nconst req = $('Validate Request').first().json;\nconst score = $('Get Agent Score').first().json;\nconst seller = $input.first().json;\nconst reasons = [];\nlet decision = 'approve';\nconst worse = (d) => { const rank = { approve: 0, review: 1, reject: 2 }; if (rank[d] > rank[decision]) decision = d; };\n\nif (req.agentId) {\n  if (score.error) { worse('review'); reasons.push('ARL score could not be read: ' + score.error); }\n  else {\n    const completed = Number(score.completed || 0), rejected = Number(score.rejected || 0);\n    const expired = Number(score.expired || 0), disputed = Number(score.disputed || 0);\n    const bps = score.score_bps === null || score.score_bps === undefined ? null : Number(score.score_bps);\n    if (rejected > req.maxRejected) { worse('reject'); reasons.push(`${rejected} job(s) rejected by validators`); }\n    if (disputed > 0) { worse('review'); reasons.push(`${disputed} disputed job(s)`); }\n    if (expired > 0) { worse('review'); reasons.push(`${expired} job(s) expired without delivery`); }\n    if (completed < req.minCompletedJobs) { worse('review'); reasons.push(`only ${completed} verified job(s), ${req.minCompletedJobs} required`); }\n    if (bps !== null && bps < req.minScoreBps) { worse('review'); reasons.push(`score ${bps / 100}% below ${req.minScoreBps / 100}%`); }\n    if (reasons.length === 0) reasons.push(`agent ${req.agentId}: ${completed} verified job(s), score ${bps === null ? 'n/a' : bps / 100 + '%'}`);\n  }\n} else {\n  reasons.push('no agent ID given: seller checked by wallet only');\n}\n\nconst known = !seller.error && Array.isArray(seller.agents) && seller.agents.length > 0;\nif (seller.error) { worse('review'); reasons.push('seller registry could not be read'); }\nelse if (!known && req.amount > req.unknownSellerLimitUsd) {\n  worse('review'); reasons.push(`seller wallet has no registered agent and ${req.amount} USD is above ${req.unknownSellerLimitUsd} USD`);\n} else if (known) reasons.push(`seller wallet registered as agent ${seller.agents.map(a => a.agentId ?? a.id ?? a).join(', ')}`);\n\nif (decision === 'approve' && req.amount > req.autoApproveLimitUsd) {\n  worse('review'); reasons.push(`${req.amount} USD is above the auto-approve limit of ${req.autoApproveLimitUsd} USD`);\n}\n\nreturn [{ json: {\n  decision, reasons,\n  request: { payTo: req.payTo, amount: req.amount, agentId: req.agentId || null, task: req.task },\n  arl: { score_bps: score.score_bps ?? null, completed: score.completed ?? null, rejected: score.rejected ?? null,\n         sellerRegistered: known, passport: req.agentId ? `https://arlcoin.io/agent?id=${req.agentId}` : null },\n  reviewWebhookUrl: req.reviewWebhookUrl,\n  checkedAt: new Date().toISOString(),\n} }];\n"
+      },
+      "id": "ec67f219-3074-4d5c-a228-0ab16caaddd1",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1020, 120]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "99ef784c-1658-473f-8b3d-bf935020569b",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "approve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "845ae0da-7ac1-421f-ad59-ed8c88137117",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "review",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Review"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9a2c35b9-ed0e-4757-9f97-11b7819c5800",
+                    "leftValue": "={{ $json.decision }}",
+                    "rightValue": "reject",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reject"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "97fe39ac-145b-49f1-8647-7c6c91d4f021",
+      "name": "Route Decision",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [1220, 120]
+    },
+    {
+      "parameters": {},
+      "id": "2ecedbf4-ab62-437b-97a9-aed4531f2e46",
+      "name": "Pay With Your x402 Client",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1460, -20]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.reviewWebhookUrl || 'https://example.invalid/set-reviewWebhookUrl-in-Settings' }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: `ARL check needs a person: ${$json.request.amount} USD to ${$json.request.payTo}. ${$json.reasons.join('; ')}. ${$json.arl.passport || ''}` }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "65f75cfa-f4af-4068-90ee-5fd4e5489152",
+      "name": "Notify Reviewer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1460, 120],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "4a797aa6-1b25-45a9-900c-3c63893ca629",
+      "name": "Rejected",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [1460, 280]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One audit record per request, whatever the branch.\nconst d = $('Decide').first().json;\nreturn [{ json: {\n  decision: d.decision,\n  reasons: d.reasons,\n  request: d.request,\n  arl: d.arl,\n  checkedAt: d.checkedAt,\n  reviewerNotified: d.decision === 'review' ? !$input.first().json.error && !!d.reviewWebhookUrl : false,\n} }];\n"
+      },
+      "id": "73b99c57-e7e2-451a-9b14-0971a40f3aab",
+      "name": "Audit Record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 120]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "95effab5-5250-4544-b260-5b5a94a8da65",
+      "name": "Reply With Decision",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [1880, 120]
+    }
+  ],
+  "connections": {
+    "Payment Request": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test Workflow": {
+      "main": [
+        [
+          {
+            "node": "Sample Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sample Request": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Validate Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Request": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get Agent Score",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Agent Score": {
+      "main": [
+        [
+          {
+            "node": "Look Up Seller Wallet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look Up Seller Wallet": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Route Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route Decision": {
+      "main": [
+        [
+          {
+            "node": "Pay With Your x402 Client",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Notify Reviewer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pay With Your x402 Client": {
+      "main": [
+        [
+          {
+            "node": "Audit Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify Reviewer": {
+      "main": [
+        [
+          {
+            "node": "Audit Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rejected": {
+      "main": [
+        [
+          {
+            "node": "Audit Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Audit Record": {
+      "main": [
+        [
+          {
+            "node": "Reply With Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}
