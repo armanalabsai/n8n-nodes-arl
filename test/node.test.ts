@@ -41,6 +41,7 @@ const { Arl } = built("../dist/nodes/Arl/Arl.node.js") as {
       credentials: unknown;
       properties: Property[];
     };
+    execute(this: unknown): Promise<unknown>;
   };
 };
 const { ArlWalletApi } = built(
@@ -288,5 +289,39 @@ describe("node description", () => {
         file,
       );
     }
+  });
+});
+
+describe("the node as an AI agent tool", () => {
+  const ctx = (type: string, operation: string) => ({
+    getNode: () => ({ type, name: "ARL" }),
+    getInputData: () => [{ json: {} }],
+    getNodeParameter: (name: string) => (name === "operation" ? operation : ""),
+    getCredentials: () => Promise.reject(new Error("credentials were read")),
+    continueOnFail: () => false,
+  });
+
+  it("refuses every money operation before it reads the wallet", async () => {
+    for (const op of [
+      "fund",
+      "complete",
+      "reject",
+      "openTask",
+      "setBudget",
+      "create",
+    ]) {
+      await assert.rejects(
+        new Arl().execute.call(ctx("n8n-nodes-arl.arlTool", op)),
+        /not available to an AI agent/,
+        op,
+      );
+    }
+  });
+
+  it("leaves the same operations to an ordinary workflow step", async () => {
+    await assert.rejects(
+      new Arl().execute.call(ctx("n8n-nodes-arl.arl", "fund")),
+      /credentials were read/,
+    );
   });
 });

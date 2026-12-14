@@ -39,6 +39,18 @@ const withJobId = [
   "get",
 ] as const;
 
+/** Operations that move money or decide a job; never run for an AI agent as a tool. */
+const MONEY_OPERATIONS = new Set([
+  "openTask",
+  "create",
+  "setBudget",
+  "fund",
+  "submit",
+  "complete",
+  "reject",
+  "claimRefund",
+]);
+
 export class Arl implements INodeType {
   description: INodeTypeDescription = {
     displayName: "ARL",
@@ -358,6 +370,19 @@ export class Arl implements INodeType {
   };
 
   async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
+    // As an AI agent's tool, a message could make the node move money or decide a job. An agent
+    // tool may only read; a workflow step runs the money operations.
+    if (this.getNode().type.endsWith("Tool")) {
+      for (let i = 0; i < this.getInputData().length; i++) {
+        const op = String(this.getNodeParameter("operation", i, ""));
+        if (MONEY_OPERATIONS.has(op)) {
+          throw new NodeOperationError(
+            this.getNode(),
+            `${op} is not available to an AI agent: run it in a workflow step`,
+          );
+        }
+      }
+    }
     // Read-only operations need no wallet: they call the public ARL Agent API.
     const first = String(this.getNodeParameter("operation", 0, ""));
     if (first === "checkVerdict" || first === "agentScore") {
