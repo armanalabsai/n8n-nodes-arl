@@ -28,6 +28,10 @@ own payments:
 | Check Verdict   | Decides approved, rejected or undecided from the verdicts staked ARL validators signed for your request ([verification-service.md](https://github.com/armanalabsai/arlcoin.io/blob/main/docs/verification-service.md)) |
 | Get Agent Score | Reads an agent's arl-reputation/1 score and outcomes by its ERC-8004 agent ID                                                                                                                                          |
 
+Connected to an AI agent as a tool, the node only reads (Check Verdict, Agent Score, Get Job). The
+operations that move money or decide a job run only as ordinary workflow steps, so a message to the
+agent cannot fund, complete or reject a job.
+
 ## Setup
 
 1. In n8n: **Settings → Community Nodes → Install**, package `n8n-nodes-arl`.
