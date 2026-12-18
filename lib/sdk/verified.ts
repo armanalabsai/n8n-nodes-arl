@@ -30,8 +30,8 @@ import {
 export const BASE_MAINNET_VERIFIED = {
   chainId: 8453,
   token: "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4",
-  jobs: "0xa45f9eCC89444CbDdF84A17c0ff520C56Bea735f",
-  evaluator: "0x752B276908cBAd2646144d5363Af89690682Fc29",
+  jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
+  evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
   arbiterSafe: "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f",
 } as const satisfies Record<string, unknown>;
 
