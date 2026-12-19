@@ -23,20 +23,20 @@ const ARBITER_SAFE: Address = "0x8FF6c3aD0991Ac848BFf5d0acD78BBc5e190466f";
 const ARL_ADDRESS: Address = "0xde91E6f39D50bBd875f831dcc1134A3D7f3aaDb4";
 const USDC_ADDRESS: Address = "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913";
 
-/** Base Mainnet: the v10 (QIV) escrows and evaluators, live 18 December 2026 (nonces 76 to 79). */
+/** Base Mainnet: the v11 escrows and evaluators, live 19 December 2026 (nonces 81 to 84). */
 export const BASE_MAINNET_TASK_DEPLOYMENTS: Record<Token, TaskDeployment> = {
   ARL: {
     chainId: 8453,
     token: ARL_ADDRESS,
-    jobs: "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce",
-    evaluator: "0xa1EC6b1b64C406D978761CfFCE6cafbBE1D2410E",
+    jobs: "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1",
+    evaluator: "0xb4e5957Db8A5718c5ed30249570dB11CD7A3d6b0",
     arbiter: ARBITER_SAFE,
   },
   USDC: {
     chainId: 8453,
     token: USDC_ADDRESS,
-    jobs: "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85",
-    evaluator: "0x21AC269d680E300986C1CfD9934F8F6aD436f055",
+    jobs: "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f",
+    evaluator: "0xE139D5822Ef69be67427b0AA60C1572f3A0a909b",
     arbiter: ARBITER_SAFE,
   },
 };

@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-arl",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "description": "Verify AI agent work before you pay: check signed validator verdicts, read an agent's verified score, and run escrowed jobs on Base (ARL or USDC)",
   "keywords": [
     "n8n-community-node-package",
