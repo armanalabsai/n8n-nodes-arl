@@ -85,8 +85,8 @@ describe("inputs", () => {
   });
 
   it("points at the Base Mainnet escrows", () => {
-    assert.equal(ESCROWS.ARL, "0xDeF617Db8b0B031AD08Ff1F7F83c0c88753E67Ce");
-    assert.equal(ESCROWS.USDC, "0xED33E6DB11d2cD639e89dbC9a1f790E45326aA85");
+    assert.equal(ESCROWS.ARL, "0xb1Ce4aad231F35fEDa052a0baBD997153B8E69D1");
+    assert.equal(ESCROWS.USDC, "0x5c1F7cD72B9Bd215D2b10f1517a41af5C816B39f");
   });
 });
 
